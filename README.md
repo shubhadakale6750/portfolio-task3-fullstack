@@ -1,4 +1,6 @@
+## API Documentation
 
+See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for complete API details.
 # Portfolio Full-Stack REST API
 
 A full-stack personal portfolio website built using HTML, CSS, JavaScript, Node.js, Express.js, and SQLite.
@@ -50,7 +52,7 @@ portfolio-task3-final/
 1. Clone the repository:
 
    ```bash
-   git clone YOUR_GITHUB_REPOSITORY_URL
+   git clone https://github.com/shubhadakale6750/portfolio-task3-fullstack.git
    ```
 
 2. Navigate to the project folder:
