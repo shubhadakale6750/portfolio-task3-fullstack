@@ -1,11 +1,47 @@
-
 # Portfolio REST API Documentation
 
-## Base URL
+## Base URLs
+
+### Local Development
 
 ```text
 http://localhost:3000
 ```
+
+
+
+### Live Deployment
+
+```text
+https://portfolio-task3-fullstack.onrender.com
+```
+
+## API Overview
+
+**Method:** GET
+
+**Endpoint:** `/api`
+
+Returns project information and available API endpoints.
+
+### Success Response – 200
+
+```json
+{
+  "success": true,
+  "project": "Portfolio REST API",
+  "message": "Portfolio API is running successfully!",
+  "endpoints": [
+    "POST /api/contacts",
+    "GET /api/contacts",
+    "GET /api/contacts/:id",
+    "PUT /api/contacts/:id",
+    "DELETE /api/contacts/:id"
+  ]
+}
+```
+
+---
 
 ## 1. Create Contact
 
