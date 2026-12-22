@@ -22,7 +22,7 @@ This project combines a responsive portfolio frontend with a REST API backend. T
 ## Project Structure
 
 ```text
-portfolio-task3-final/
+portfolio-task3-fullstack/
 ├── public/
 │   ├── index.html
 │   ├── style.css
@@ -58,7 +58,7 @@ portfolio-task3-final/
 2. Navigate to the project folder:
 
    ```bash
-   cd portfolio-task3-final
+   cd portfolio-task3-fullstack
    ```
 
 3. Install dependencies:
@@ -106,16 +106,22 @@ POST `/api/contacts`
 
 ## Database
 
-The project uses SQLite through better-sqlite3.
+The project uses SQLite through the better-sqlite3 package.
 
-The contacts table stores:
+The contacts table has the following structure:
 
-- id
-- name
-- email
-- subject
-- message
-- created_at
+| Column | Data Type | Constraint |
+|---|---|---|
+| id | INTEGER | PRIMARY KEY AUTOINCREMENT |
+| name | TEXT | NOT NULL |
+| email | TEXT | NOT NULL |
+| subject | TEXT | NOT NULL |
+| message | TEXT | NOT NULL |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP |
+
+The database and contacts table are created automatically when the backend server starts.
+
+
 
 ## Validation and Error Handling
 
