@@ -1,5 +1,6 @@
 
 const express = require("express");
+const cors = require("cors");
 const path = require("path");
 const dotenv = require("dotenv");
 
@@ -8,6 +9,7 @@ dotenv.config();
 const db = require("./database/db");
 
 const app = express();
+app.use(cors());
 const PORT = process.env.PORT || 3000;
 
 const publicPath = path.join(__dirname, "../public");

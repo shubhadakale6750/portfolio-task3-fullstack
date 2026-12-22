@@ -29,7 +29,7 @@ form.addEventListener("submit", async function(event) {
 
   try {
     const response = await fetch(
-      "/api/contacts",
+      "https://portfolio-task3-fullstack.onrender.com/api/contacts",
       {
         method: "POST",
         headers: {
