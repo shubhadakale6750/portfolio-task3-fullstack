@@ -17,6 +17,7 @@
         <a href="#skills">Skills</a>
         <a href="#projects">Projects</a>
         <a href="#contact">Contact</a>
+        <a href="#auth">Login / Sign Up</a>
       </div>
     </nav>
   </header>
@@ -82,6 +83,59 @@
       <p id="formMessage"></p>
     </form>
   </section>
+  <section id="auth">
+  <h2>Account Access</h2>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Create Account</h3>
+      <form id="registerForm">
+        <input type="text" id="registerName" placeholder="Your Name" required>
+        <input type="email" id="registerEmail" placeholder="Your Email" required>
+        <input type="password" id="registerPassword" placeholder="Password (minimum 8 characters)" required>
+        <button class="btn" type="submit">Sign Up</button>
+        <p id="registerMessage"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Login</h3>
+      <form id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Your Email" required>
+        <input type="password" id="loginPassword" placeholder="Password" required>
+        <button class="btn" type="submit">Login</button>
+        <p id="loginMessage"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Forgot Password</h3>
+      <form id="forgotForm">
+        <input type="email" id="forgotEmail" placeholder="Your Email" required>
+        <button class="btn" type="submit">Request Reset</button>
+        <p id="forgotMessage"></p>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Reset Password</h3>
+      <form id="resetForm">
+        <input type="email" id="resetEmail" placeholder="Your Email" required>
+        <input type="text" id="resetToken" placeholder="Reset Token" required>
+        <input type="password" id="newPassword" placeholder="New Password (minimum 8 characters)" required>
+        <button class="btn" type="submit">Reset Password</button>
+        <p id="resetMessage"></p>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>My Account</h3>
+    <button class="btn" id="profileButton" type="button">View Profile</button>
+    <button class="btn" id="logoutButton" type="button">Logout</button>
+    <p id="profileMessage"></p>
+  </div>
+</section>
 
   <footer>
     <p>© 2026 Shubhada Kale | All Rights Reserved</p>

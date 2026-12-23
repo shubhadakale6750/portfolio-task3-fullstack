@@ -281,3 +281,77 @@ footer {
     padding: 20px;
   }
 }
+
+/* Task 4 - Authentication Design */
+
+#auth {
+  background: linear-gradient(135deg, #f6f5ff, #f0fbf8);
+  padding: 75px 8%;
+}
+
+#auth .cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+  max-width: 950px;
+  margin: 30px auto;
+  align-items: start;
+}
+
+#auth .card {
+  width: 100%;
+  max-width: none;
+  padding: 28px;
+  text-align: center;
+}
+
+#auth .card:hover {
+  transform: translateY(-3px);
+}
+
+#auth .card h3 {
+  color: #34266f;
+  margin-bottom: 15px;
+}
+
+#auth form {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+#auth input {
+  width: 100%;
+  min-width: 0;
+  margin: 9px 0;
+  padding: 13px 14px;
+}
+
+#auth .btn {
+  margin-top: 15px;
+  min-width: 145px;
+}
+
+#auth p {
+  overflow-wrap: anywhere;
+}
+
+#auth #profileButton,
+#auth #logoutButton {
+  margin: 8px;
+}
+
+@media (max-width: 650px) {
+  #auth .cards {
+    grid-template-columns: 1fr;
+  }
+
+  #auth .card {
+    padding: 23px;
+  }
+}
+
