@@ -19,9 +19,11 @@ const db = require("./database/db");
 const app = express();
 
 app.set("trust proxy", 1);
-
 app.use(cors({
-    origin: "https://portfolio-task3-fullstack.vercel.app",
+    origin: [
+        "https://portfolio-task3-fullstack.vercel.app",
+        "https://portfolio-task3-fullstack-b0u81rptf-shubhu5.vercel.app"
+    ],
     credentials: true
 }));
 
