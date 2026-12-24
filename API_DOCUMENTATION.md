@@ -140,7 +140,16 @@ Request body:
 
 On success, the password is updated and reset tokens for that user are deleted.
 
+### Authentication Request Flow
 
+1. Register using `POST /api/register`.
+2. Login using `POST /api/login`.
+3. After successful login, the server creates a session and sends a session cookie.
+4. Include the session cookie in subsequent authenticated requests.
+5. Access `GET /api/profile` to retrieve the logged-in user's profile.
+6. Use `POST /api/logout` to destroy the current session.
+
+For frontend requests, use `credentials: "include"` so the browser sends session cookies with API requests.
 
 ## 3. Authentication and Sessions
 
