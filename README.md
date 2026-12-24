@@ -152,6 +152,16 @@ Database tables are initialized automatically when the backend starts.
 - Protected routes require an authenticated session.
 - Input validation and error handling are implemented.
 
+## Authentication Flow
+
+1. **Registration:** A new user submits their name, email, and password. The backend validates the input, hashes the password using bcryptjs, and stores the user in PostgreSQL.
+2. **Login:** The user submits their email and password. The backend verifies the credentials and creates an authenticated session.
+3. **Session Management:** Session information is stored in PostgreSQL using connect-pg-simple. The browser sends the session cookie with authenticated requests.
+4. **Protected Routes:** The `/api/profile` route checks whether the user has an authenticated session. Unauthenticated requests are rejected.
+5. **Logout:** The logout endpoint destroys the current session.
+6. **Forgot Password:** The user submits their registered email address. A password reset token is generated and sent by email using Resend.
+7. **Password Reset:** The backend verifies the reset token and its expiration, hashes the new password, updates the database, and invalidates the reset token.
+
 ## Testing
 
 The following features have been tested:
