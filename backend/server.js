@@ -465,9 +465,15 @@ app.post("/api/forgot-password", async (req, res, next) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        const user = db.prepare(
-            "SELECT id FROM users WHERE email = ?"
-        ).get(normalizedEmail);
+        
+
+console.log("FORGOT PASSWORD ROUTE REACHED");
+
+const user = db.prepare(
+    "SELECT id FROM users WHERE email = ?"
+).get(normalizedEmail);
+
+console.log("USER FOUND:", !!user);
 
         if (!user) {
             return res.json({
