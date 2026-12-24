@@ -116,14 +116,31 @@ Request body:
 
 Sends password reset instructions using the Resend email service.
 
+
+
 ### Reset Password
 
 - **Method:** POST
 - **Endpoint:** `/api/reset-password`
 
-Completes password reset using a valid reset token and a new password.
+Request body:
 
-The reset token is time-limited and stored securely as a hash.
+```json
+{
+  "email": "test@example.com",
+  "token": "reset_token_received_by_email",
+  "newPassword": "NewPassword123"
+}
+```
+
+**Requirements:**
+- Valid registered email address.
+- Valid, non-expired reset token.
+- New password must contain at least 8 characters.
+
+On success, the password is updated and reset tokens for that user are deleted.
+
+
 
 ## 3. Authentication and Sessions
 
