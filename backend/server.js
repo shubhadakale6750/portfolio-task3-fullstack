@@ -12,6 +12,8 @@ const SQLiteStore = require("connect-sqlite3")(session);
 dotenv.config({ path: path.join(__dirname, ".env") });
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+console.log("RESEND KEY EXISTS:", !!process.env.RESEND_API_KEY);
+console.log("RESEND KEY PREFIX:", process.env.RESEND_API_KEY?.slice(0, 3));
 
 const db = require("./database/db");
 
