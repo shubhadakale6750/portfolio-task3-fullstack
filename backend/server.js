@@ -1,26 +1,28 @@
+
 const crypto = require("crypto");
 const express = require("express");
-
 const { Resend } = require("resend");
 const cors = require("cors");
 const path = require("path");
 const dotenv = require("dotenv");
 const bcrypt = require("bcryptjs");
 const session = require("express-session");
-const SQLiteStore = require("connect-sqlite3")(session);
+const PgSession = require("connect-pg-simple")(session);
 
 dotenv.config({ path: path.join(__dirname, ".env") });
 
 const resend = new Resend(process.env.RESEND_API_KEY);
-console.log("RESEND KEY EXISTS:", !!process.env.RESEND_API_KEY);
-console.log("RESEND KEY PREFIX:", process.env.RESEND_API_KEY?.slice(0, 3));
 
-const db = require("./database/db");
-
+const { db, initializeDatabase } = require("./database/db");
 
 const app = express();
 
+const PORT = process.env.PORT || 3000;
+const publicPath = path.join(__dirname, "../public");
+const isProduction = process.env.NODE_ENV === "production";
+
 app.set("trust proxy", 1);
+
 app.use(cors({
     origin: [
         "https://portfolio-task3-fullstack.vercel.app",
@@ -32,12 +34,12 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-
+// Session Configuration
 app.use(session({
-    store: new SQLiteStore({
-        db: "sessions.sqlite",
-        dir: path.join(__dirname, "database"),
-        table: "sessions"
+    store: new PgSession({
+        pool: db,
+        tableName: "sessions",
+        createTableIfMissing: true
     }),
     name: "portfolio.sid",
     secret: process.env.SESSION_SECRET,
@@ -45,25 +47,18 @@ app.use(session({
     saveUninitialized: false,
     cookie: {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "lax",
         maxAge: 1000 * 60 * 60
     }
 }));
 
-
-const PORT = process.env.PORT || 3000;
-
-const publicPath = path.join(__dirname, "../public");
-
-
-
-// Email validation
+// Email Validation
 function validEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Validate contact fields
+// Contact Validation
 function validateContact(body) {
     const { name, email, subject, message } = body;
 
@@ -104,7 +99,7 @@ app.get("/api", (req, res) => {
 });
 
 // CREATE Contact
-app.post("/api/contacts", (req, res, next) => {
+app.post("/api/contacts", async (req, res, next) => {
     try {
         const error = validateContact(req.body);
 
@@ -117,20 +112,21 @@ app.post("/api/contacts", (req, res, next) => {
 
         const { name, email, subject, message } = req.body;
 
-        const result = db.prepare(`
+        const result = await db.query(`
             INSERT INTO contacts (name, email, subject, message)
-            VALUES (?, ?, ?, ?)
-        `).run(
+            VALUES ($1, $2, $3, $4)
+            RETURNING id
+        `, [
             name.trim(),
             email.trim(),
             subject.trim(),
             message.trim()
-        );
+        ]);
 
         res.status(201).json({
             success: true,
             message: "Contact saved successfully!",
-            contactId: result.lastInsertRowid
+            contactId: result.rows[0].id
         });
 
     } catch (error) {
@@ -139,12 +135,14 @@ app.post("/api/contacts", (req, res, next) => {
 });
 
 // READ All Contacts
-app.get("/api/contacts", (req, res, next) => {
+app.get("/api/contacts", async (req, res, next) => {
     try {
-        const contacts = db.prepare(`
+        const result = await db.query(`
             SELECT * FROM contacts
             ORDER BY created_at DESC
-        `).all();
+        `);
+
+        const contacts = result.rows;
 
         res.json({
             success: true,
@@ -158,7 +156,7 @@ app.get("/api/contacts", (req, res, next) => {
 });
 
 // READ Single Contact
-app.get("/api/contacts/:id", (req, res, next) => {
+app.get("/api/contacts/:id", async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
@@ -169,9 +167,12 @@ app.get("/api/contacts/:id", (req, res, next) => {
             });
         }
 
-        const contact = db.prepare(
-            "SELECT * FROM contacts WHERE id = ?"
-        ).get(id);
+        const result = await db.query(
+            "SELECT * FROM contacts WHERE id = $1",
+            [id]
+        );
+
+        const contact = result.rows[0];
 
         if (!contact) {
             return res.status(404).json({
@@ -191,7 +192,7 @@ app.get("/api/contacts/:id", (req, res, next) => {
 });
 
 // UPDATE Contact
-app.put("/api/contacts/:id", (req, res, next) => {
+app.put("/api/contacts/:id", async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
@@ -213,19 +214,19 @@ app.put("/api/contacts/:id", (req, res, next) => {
 
         const { name, email, subject, message } = req.body;
 
-        const result = db.prepare(`
+        const result = await db.query(`
             UPDATE contacts
-            SET name = ?, email = ?, subject = ?, message = ?
-            WHERE id = ?
-        `).run(
+            SET name = $1, email = $2, subject = $3, message = $4
+            WHERE id = $5
+        `, [
             name.trim(),
             email.trim(),
             subject.trim(),
             message.trim(),
             id
-        );
+        ]);
 
-        if (result.changes === 0) {
+        if (result.rowCount === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Contact not found."
@@ -243,7 +244,7 @@ app.put("/api/contacts/:id", (req, res, next) => {
 });
 
 // DELETE Contact
-app.delete("/api/contacts/:id", (req, res, next) => {
+app.delete("/api/contacts/:id", async (req, res, next) => {
     try {
         const id = Number(req.params.id);
 
@@ -254,11 +255,12 @@ app.delete("/api/contacts/:id", (req, res, next) => {
             });
         }
 
-        const result = db.prepare(
-            "DELETE FROM contacts WHERE id = ?"
-        ).run(id);
+        const result = await db.query(
+            "DELETE FROM contacts WHERE id = $1",
+            [id]
+        );
 
-        if (result.changes === 0) {
+        if (result.rowCount === 0) {
             return res.status(404).json({
                 success: false,
                 message: "Contact not found."
@@ -273,7 +275,9 @@ app.delete("/api/contacts/:id", (req, res, next) => {
     } catch (error) {
         next(error);
     }
-});// Task 4: Protected Route Middleware
+});
+
+// Protected Route Middleware
 function requireLogin(req, res, next) {
     if (!req.session.userId) {
         return res.status(401).json({
@@ -285,8 +289,8 @@ function requireLogin(req, res, next) {
     next();
 }
 
-// Task 4: User Registration
-app.post("/api/register", (req, res, next) => {
+// USER REGISTRATION
+app.post("/api/register", async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
 
@@ -318,9 +322,14 @@ app.post("/api/register", (req, res, next) => {
             });
         }
 
-        const existingUser = db.prepare(
-            "SELECT id FROM users WHERE email = ?"
-        ).get(email.trim().toLowerCase());
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingResult = await db.query(
+            "SELECT id FROM users WHERE email = $1",
+            [normalizedEmail]
+        );
+
+        const existingUser = existingResult.rows[0];
 
         if (existingUser) {
             return res.status(409).json({
@@ -331,19 +340,20 @@ app.post("/api/register", (req, res, next) => {
 
         const hashedPassword = bcrypt.hashSync(password, 12);
 
-        const result = db.prepare(`
+        const result = await db.query(`
             INSERT INTO users (name, email, password)
-            VALUES (?, ?, ?)
-        `).run(
+            VALUES ($1, $2, $3)
+            RETURNING id
+        `, [
             name.trim(),
-            email.trim().toLowerCase(),
+            normalizedEmail,
             hashedPassword
-        );
+        ]);
 
         req.session.regenerate((error) => {
             if (error) return next(error);
 
-            req.session.userId = result.lastInsertRowid;
+            req.session.userId = result.rows[0].id;
 
             res.status(201).json({
                 success: true,
@@ -356,8 +366,8 @@ app.post("/api/register", (req, res, next) => {
     }
 });
 
-// Task 4: User Login
-app.post("/api/login", (req, res, next) => {
+// USER LOGIN
+app.post("/api/login", async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
@@ -373,10 +383,14 @@ app.post("/api/login", (req, res, next) => {
             });
         }
 
-        const user = db.prepare(
-            "SELECT * FROM users WHERE email = ?"
-        ).get(email.trim().toLowerCase());
-        console.log("Login email:", JSON.stringify(email.trim().toLowerCase()));
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const result = await db.query(
+            "SELECT * FROM users WHERE email = $1",
+            [normalizedEmail]
+        );
+
+        const user = result.rows[0];
 
         if (!user || !bcrypt.compareSync(password, user.password)) {
             return res.status(401).json({
@@ -406,14 +420,16 @@ app.post("/api/login", (req, res, next) => {
     }
 });
 
-// Task 4: Protected User Profile
-app.get("/api/profile", requireLogin, (req, res, next) => {
+// PROTECTED USER PROFILE
+app.get("/api/profile", requireLogin, async (req, res, next) => {
     try {
-        const user = db.prepare(`
+        const result = await db.query(`
             SELECT id, name, email, created_at
             FROM users
-            WHERE id = ?
-        `).get(req.session.userId);
+            WHERE id = $1
+        `, [req.session.userId]);
+
+        const user = result.rows[0];
 
         if (!user) {
             return res.status(404).json({
@@ -432,15 +448,15 @@ app.get("/api/profile", requireLogin, (req, res, next) => {
     }
 });
 
-// Task 4: User Logout
+// USER LOGOUT
 app.post("/api/logout", (req, res, next) => {
     req.session.destroy((error) => {
         if (error) return next(error);
 
         res.clearCookie("portfolio.sid", {
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+            secure: isProduction,
+            sameSite: isProduction ? "none" : "lax"
         });
 
         res.json({
@@ -450,8 +466,7 @@ app.post("/api/logout", (req, res, next) => {
     });
 });
 
-// Task 4: Forgot Password - Send reset email using Brevo
-// Task 4: Forgot Password - Send reset email using Resend
+// FORGOT PASSWORD
 app.post("/api/forgot-password", async (req, res, next) => {
     try {
         const { email } = req.body;
@@ -465,15 +480,16 @@ app.post("/api/forgot-password", async (req, res, next) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        
+        console.log("FORGOT PASSWORD ROUTE REACHED");
 
-console.log("FORGOT PASSWORD ROUTE REACHED");
+        const userResult = await db.query(
+            "SELECT id FROM users WHERE email = $1",
+            [normalizedEmail]
+        );
 
-const user = db.prepare(
-    "SELECT id FROM users WHERE email = ?"
-).get(normalizedEmail);
+        const user = userResult.rows[0];
 
-console.log("USER FOUND:", !!user);
+        console.log("USER FOUND:", !!user);
 
         if (!user) {
             return res.json({
@@ -488,16 +504,19 @@ console.log("USER FOUND:", !!user);
             .update(token)
             .digest("hex");
 
-        const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+        const expiresAt = new Date(
+            Date.now() + 15 * 60 * 1000
+        );
 
-        db.prepare(
-            "DELETE FROM password_resets WHERE user_id = ?"
-        ).run(user.id);
+        await db.query(
+            "DELETE FROM password_resets WHERE user_id = $1",
+            [user.id]
+        );
 
-        db.prepare(`
+        await db.query(`
             INSERT INTO password_resets (user_id, token_hash, expires_at)
-            VALUES (?, ?, ?)
-        `).run(user.id, tokenHash, expiresAt);
+            VALUES ($1, $2, $3)
+        `, [user.id, tokenHash, expiresAt]);
 
         const resetLink =
             `${process.env.FRONTEND_URL}/?resetToken=${token}&email=${encodeURIComponent(normalizedEmail)}#auth`;
@@ -527,7 +546,7 @@ This link expires in 15 minutes.`,
 
         console.log("Reset email sent:", data.id);
 
-        return res.json({
+        res.json({
             success: true,
             message: "If the account exists, reset instructions will be sent."
         });
@@ -537,8 +556,9 @@ This link expires in 15 minutes.`,
         next(error);
     }
 });
-// Task 4: Reset Password
-app.post("/api/reset-password", (req, res, next) => {
+
+// RESET PASSWORD
+app.post("/api/reset-password", async (req, res, next) => {
     try {
         const { email, token, newPassword } = req.body;
 
@@ -556,9 +576,14 @@ app.post("/api/reset-password", (req, res, next) => {
             });
         }
 
-        const user = db.prepare(
-            "SELECT id FROM users WHERE email = ?"
-        ).get(email.trim().toLowerCase());
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const userResult = await db.query(
+            "SELECT id FROM users WHERE email = $1",
+            [normalizedEmail]
+        );
+
+        const user = userResult.rows[0];
 
         if (!user) {
             return res.status(400).json({
@@ -571,12 +596,17 @@ app.post("/api/reset-password", (req, res, next) => {
             .update(token.trim())
             .digest("hex");
 
-        const reset = db.prepare(`
+        const resetResult = await db.query(`
             SELECT * FROM password_resets
-            WHERE user_id = ? AND token_hash = ?
-        `).get(user.id, tokenHash);
+            WHERE user_id = $1 AND token_hash = $2
+        `, [user.id, tokenHash]);
 
-        if (!reset || new Date(reset.expires_at).getTime() < Date.now()) {
+        const reset = resetResult.rows[0];
+
+        if (
+            !reset ||
+            new Date(reset.expires_at).getTime() < Date.now()
+        ) {
             return res.status(400).json({
                 success: false,
                 message: "Invalid or expired reset token."
@@ -585,15 +615,17 @@ app.post("/api/reset-password", (req, res, next) => {
 
         const hashedPassword = bcrypt.hashSync(newPassword, 12);
 
-        db.prepare(
-            "UPDATE users SET password = ? WHERE id = ?"
-        ).run(hashedPassword, user.id);
+        await db.query(
+            "UPDATE users SET password = $1 WHERE id = $2",
+            [hashedPassword, user.id]
+        );
 
-        db.prepare(
-            "DELETE FROM password_resets WHERE user_id = ?"
-        ).run(user.id);
+        await db.query(
+            "DELETE FROM password_resets WHERE user_id = $1",
+            [user.id]
+        );
 
-        return res.json({
+        res.json({
             success: true,
             message: "Password reset successful. Please login with your new password."
         });
@@ -602,10 +634,11 @@ app.post("/api/reset-password", (req, res, next) => {
         next(error);
     }
 });
+
 // Serve Portfolio Website
 app.use(express.static(publicPath));
 
-// Error handling
+// Error Handling
 app.use((error, req, res, next) => {
     console.error("ACTUAL SERVER ERROR:", error);
 
@@ -615,7 +648,14 @@ app.use((error, req, res, next) => {
     });
 });
 
-// Start Server
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-});
+// Initialize Database and Start Server
+initializeDatabase()
+    .then(() => {
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`Server running at http://localhost:${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("Database initialization failed:", error);
+        process.exit(1);
+    });
