@@ -1,23 +1,52 @@
+
+
 # Portfolio Full-Stack Application
 
-A full-stack personal portfolio website with a REST API, contact management, and user authentication system.
+A responsive personal portfolio website with a REST API, contact management, user authentication, and password reset functionality.
 
 ## Project Overview
 
-This project combines a responsive portfolio frontend with a Node.js and Express.js backend. It uses SQLite for database storage and provides contact management and user authentication features.
+This project combines a frontend portfolio website with a Node.js and Express.js backend. It uses PostgreSQL for persistent database storage and provides contact management and authentication features.
+
+## Live URLs
+
+- **Task 4 Frontend:** https://portfolio-task3-fullstack-b0u81rptf-shubhu5.vercel.app/
+- **Backend API:** https://portfolio-task3-fullstack.onrender.com
 
 ## Technologies Used
 
-- HTML5
-- CSS3
-- JavaScript
-- Node.js
-- Express.js
-- SQLite
-- better-sqlite3
+- HTML5, CSS3, JavaScript
+- Node.js and Express.js
+- PostgreSQL
 - bcryptjs
 - express-session
+- connect-pg-simple
 - CORS
+- Resend Email API
+- Vercel and Render
+
+## Features
+
+### Task 3 – Portfolio and Contact Management
+
+- Responsive portfolio website.
+- Contact form connected to backend.
+- Create, Read, Update, and Delete contact records.
+- Email and required-field validation.
+- REST API integration.
+
+### Task 4 – Authentication System
+
+- User registration.
+- User login and logout.
+- Password hashing using bcryptjs.
+- Session management using express-session.
+- PostgreSQL-based session storage.
+- Protected user profile route.
+- Forgot password functionality.
+- Password reset using time-limited tokens.
+- Password reset email delivery using Resend.
+- Input validation and error handling.
 
 ## Project Structure
 
@@ -31,36 +60,12 @@ portfolio-task3-fullstack/
 │   ├── server.js
 │   └── database/
 │       └── db.js
-├── .gitignore
 ├── package.json
 ├── package-lock.json
 └── README.md
 ```
 
-## Features
-
-### Portfolio and Contact Management (Task 3)
-
-- Responsive portfolio website.
-- Contact form connected to the backend.
-- Create, Read, Update, and Delete contact records.
-- SQLite database integration.
-- Email and required-field validation.
-- Error handling and JSON API responses.
-
-### Authentication and Database Integration (Task 4)
-
-- User registration (Sign Up).
-- User login and logout.
-- Password hashing using bcryptjs.
-- Session management using express-session.
-- Protected profile route.
-- Forgot password functionality.
-- Password reset using a time-limited reset token.
-- Input validation and error handling.
-- User and password reset information stored in SQLite.
-
-## Installation
+## Installation and Setup
 
 1. Clone the repository:
 
@@ -68,7 +73,7 @@ portfolio-task3-fullstack/
 git clone https://github.com/shubhadakale6750/portfolio-task3-fullstack.git
 ```
 
-2. Navigate to the project folder:
+2. Open the project folder:
 
 ```bash
 cd portfolio-task3-fullstack
@@ -80,27 +85,25 @@ cd portfolio-task3-fullstack
 npm install
 ```
 
-4. Configure environment variables in a `.env` file:
+4. Configure environment variables in `backend/.env`:
 
 ```env
 PORT=3000
-SESSION_SECRET=your-strong-random-secret
+DATABASE_URL=your_postgresql_connection_string
+SESSION_SECRET=your_strong_session_secret
 NODE_ENV=development
+RESEND_API_KEY=your_resend_api_key
+RESEND_FROM_EMAIL=your_verified_sender_email
+FRONTEND_URL=http://localhost:3000
 ```
 
-5. Start the server:
+Do not upload `.env` files or secret credentials to GitHub.
+
+5. Start the backend:
 
 ```bash
 npm start
 ```
-
-6. Open the application:
-
-```text
-http://localhost:3000
-```
-
-The SQLite database tables are created automatically when the server starts.
 
 ## API Endpoints
 
@@ -108,97 +111,68 @@ The SQLite database tables are created automatically when the server starts.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /api/contacts | Create a contact |
-| GET | /api/contacts | Get all contacts |
-| GET | /api/contacts/:id | Get contact by ID |
-| PUT | /api/contacts/:id | Update a contact |
-| DELETE | /api/contacts/:id | Delete a contact |
+| POST | `/api/contacts` | Create contact |
+| GET | `/api/contacts` | Get all contacts |
+| GET | `/api/contacts/:id` | Get contact by ID |
+| PUT | `/api/contacts/:id` | Update contact |
+| DELETE | `/api/contacts/:id` | Delete contact |
 
 ### Authentication APIs
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /api/register | Register a new user |
-| POST | /api/login | Login user |
-| POST | /api/logout | Logout user |
-| GET | /api/profile | Get protected user profile |
-| POST | /api/forgot-password | Request password reset |
-| POST | /api/reset-password | Reset user password |
-
-## Authentication Flow
-
-1. A new user registers with name, email, and password.
-2. The password is hashed using bcryptjs before being stored.
-3. The user logs in using their registered email and password.
-4. The backend verifies the password and creates a session.
-5. The protected profile route checks whether the user is logged in.
-6. The logout endpoint destroys the active session.
-7. A user can request a password reset using their registered email.
-8. A time-limited reset token is used to set a new password.
+| POST | `/api/register` | Register a new user |
+| POST | `/api/login` | Login user |
+| POST | `/api/logout` | Logout user |
+| GET | `/api/profile` | Get protected user profile |
+| POST | `/api/forgot-password` | Request password reset |
+| POST | `/api/reset-password` | Reset password |
 
 ## Database
 
-The application uses SQLite through better-sqlite3.
+The application uses PostgreSQL.
 
-### Contacts Table
+### Tables
 
-| Column | Data Type | Constraint |
-|---|---|---|
-| id | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| name | TEXT | NOT NULL |
-| email | TEXT | NOT NULL |
-| subject | TEXT | NOT NULL |
-| message | TEXT | NOT NULL |
-| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP |
+- **contacts:** Stores contact form submissions.
+- **users:** Stores registered user details and hashed passwords.
+- **password_resets:** Stores hashed reset tokens and their expiration times.
+- **sessions:** Stores user session information.
 
-### Users Table
-
-| Column | Data Type | Constraint |
-|---|---|---|
-| id | INTEGER | PRIMARY KEY AUTOINCREMENT |
-| name | TEXT | NOT NULL |
-| email | TEXT | UNIQUE, NOT NULL |
-| password | TEXT | NOT NULL |
-| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP |
-
-### Password Resets Table
-
-| Column | Data Type | Description |
-|---|---|---|
-| id | INTEGER | Primary key |
-| user_id | INTEGER | Associated user |
-| token_hash | TEXT | Hashed reset token |
-| expires_at | DATETIME | Token expiration time |
-| created_at | DATETIME | Creation timestamp |
+Database tables are initialized automatically when the backend starts.
 
 ## Security Measures
 
 - Passwords are hashed using bcryptjs.
-- Password reset tokens are stored as SHA-256 hashes.
-- Reset tokens expire after 15 minutes and are deleted after successful use.
-- Sessions use HTTP-only cookies.
-- Production cookies are configured with Secure and SameSite settings.
-- Session IDs are regenerated after successful registration and login.
+- Reset tokens are stored as SHA-256 hashes.
+- Reset tokens expire after a limited time.
+- Sessions are stored in PostgreSQL.
+- HTTP-only session cookies are used.
+- Session IDs are regenerated after successful login and registration.
 - Protected routes require an authenticated session.
 - Input validation and error handling are implemented.
 
-**Deployment note:** Configure a strong SESSION_SECRET and a persistent session store before production deployment. The default express-session MemoryStore is suitable only for local development and testing. Production password reset also requires an email delivery service; the current reset-token display is for development testing only.
-
 ## Testing
 
-The following features have been tested locally:
+The following features have been tested:
 
 - User registration.
-- User login.
+- User login and logout.
 - Protected profile access.
-- Logout and access denial after logout.
-- Forgot password request.
+- Access denial after logout.
+- Forgot password email.
 - Password reset.
 - Login using the new password.
 - Contact form submission.
-- Contact CRUD API operations.
-- Input validation and error handling.
+- Contact CRUD operations.
+
+## Deployment
+
+- Frontend hosted on Vercel.
+- Backend hosted on Render.
+- Database hosted on Render PostgreSQL.
 
 ## Author
 
 Portfolio Full-Stack Project
+

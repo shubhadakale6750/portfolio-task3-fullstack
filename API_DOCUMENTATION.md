@@ -1,57 +1,23 @@
-# Portfolio REST API Documentation
-
-## Base URLs
-
-### Local Development
-
-```text
-http://localhost:3000
-```
 
 
+# Portfolio Backend API Documentation
 
-### Live Deployment
+**Base URL**
 
 ```text
 https://portfolio-task3-fullstack.onrender.com
 ```
 
-## API Overview
+All API requests and responses use JSON unless otherwise specified.
 
-**Method:** GET
+## 1. Contact Management APIs
 
-**Endpoint:** `/api`
+### Create Contact
 
-Returns project information and available API endpoints.
+- **Method:** POST
+- **Endpoint:** `/api/contacts`
 
-### Success Response – 200
-
-```json
-{
-  "success": true,
-  "project": "Portfolio REST API",
-  "message": "Portfolio API is running successfully!",
-  "endpoints": [
-    "POST /api/contacts",
-    "GET /api/contacts",
-    "GET /api/contacts/:id",
-    "PUT /api/contacts/:id",
-    "DELETE /api/contacts/:id"
-  ]
-}
-```
-
----
-
-## 1. Create Contact
-
-**Method:** POST
-
-**Endpoint:** `/api/contacts`
-
-Creates a new contact record in the SQLite database.
-
-### Request Body
+Request body:
 
 ```json
 {
@@ -62,178 +28,136 @@ Creates a new contact record in the SQLite database.
 }
 ```
 
-### Success Response – 201
+### Get All Contacts
+
+- **Method:** GET
+- **Endpoint:** `/api/contacts`
+
+Returns the stored contact records.
+
+### Get Contact by ID
+
+- **Method:** GET
+- **Endpoint:** `/api/contacts/:id`
+
+### Update Contact
+
+- **Method:** PUT
+- **Endpoint:** `/api/contacts/:id`
+
+### Delete Contact
+
+- **Method:** DELETE
+- **Endpoint:** `/api/contacts/:id`
+
+## 2. Authentication APIs
+
+### User Registration
+
+- **Method:** POST
+- **Endpoint:** `/api/register`
+
+Request body:
 
 ```json
 {
-  "success": true,
-  "message": "Contact saved successfully!",
-  "contactId": 1
+  "name": "Test User",
+  "email": "test@example.com",
+  "password": "your_password"
 }
 ```
 
-### Error Responses
+Creates a new user account. Passwords are hashed before storage.
 
-- 400 – All fields are required.
-- 400 – Invalid email address.
-- 500 – Internal server error.
+### User Login
 
----
+- **Method:** POST
+- **Endpoint:** `/api/login`
 
-## 2. Get All Contacts
-
-**Method:** GET
-
-**Endpoint:** `/api/contacts`
-
-Retrieves all contact records.
-
-### Success Response – 200
+Request body:
 
 ```json
 {
-  "success": true,
-  "totalContacts": 1,
-  "data": [
-    {
-      "id": 1,
-      "name": "Test User",
-      "email": "test@example.com",
-      "subject": "Portfolio Inquiry",
-      "message": "Hello, I am interested in your work.",
-      "created_at": "2026-12-21 10:00:00"
-    }
-  ]
+  "email": "test@example.com",
+  "password": "your_password"
 }
 ```
 
----
+Authenticates the user and creates a session.
 
-## 3. Get Contact by ID
+### User Logout
 
-**Method:** GET
+- **Method:** POST
+- **Endpoint:** `/api/logout`
 
-**Endpoint:** `/api/contacts/:id`
+Destroys the current user session.
 
-Retrieves a specific contact using its ID.
+### Protected User Profile
 
-### Example
+- **Method:** GET
+- **Endpoint:** `/api/profile`
 
-```text
-/api/contacts/1
-```
+Requires a valid authenticated session.
 
-### Success Response – 200
+If the user is not logged in, access is denied.
+
+### Forgot Password
+
+- **Method:** POST
+- **Endpoint:** `/api/forgot-password`
+
+Request body:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "id": 1,
-    "name": "Test User",
-    "email": "test@example.com",
-    "subject": "Portfolio Inquiry",
-    "message": "Hello, I am interested in your work.",
-    "created_at": "2026-12-21 10:00:00"
-  }
+  "email": "test@example.com"
 }
 ```
 
-### Error Responses
+Sends password reset instructions using the Resend email service.
 
-- 400 – Invalid contact ID.
-- 404 – Contact not found.
+### Reset Password
 
----
+- **Method:** POST
+- **Endpoint:** `/api/reset-password`
 
-## 4. Update Contact
+Completes password reset using a valid reset token and a new password.
 
-**Method:** PUT
+The reset token is time-limited and stored securely as a hash.
 
-**Endpoint:** `/api/contacts/:id`
+## 3. Authentication and Sessions
 
-Updates an existing contact record.
+- Authentication uses express-session.
+- Session data is stored in PostgreSQL using connect-pg-simple.
+- Passwords are hashed using bcryptjs.
+- Protected routes require a valid session.
+- Session cookies are sent with credentials enabled.
 
-### Request Body
+## 4. Database
 
-```json
-{
-  "name": "Updated User",
-  "email": "updated@example.com",
-  "subject": "Updated Inquiry",
-  "message": "The contact information has been updated."
-}
-```
+PostgreSQL is used for persistent data storage.
 
-### Success Response – 200
+Database tables:
 
-```json
-{
-  "success": true,
-  "message": "Contact updated successfully!"
-}
-```
+- `contacts`
+- `users`
+- `password_resets`
+- `sessions`
 
-### Error Responses
+Tables are initialized automatically when the backend starts.
 
-- 400 – Invalid contact ID.
-- 400 – All fields are required.
-- 400 – Invalid email address.
-- 404 – Contact not found.
+## 5. Error Handling
 
----
+The API returns appropriate HTTP status codes and JSON error messages for invalid input, authentication failures, missing records, and server errors.
 
-## 5. Delete Contact
+## 6. Deployment
 
-**Method:** DELETE
+**Frontend:**  
+https://portfolio-task3-fullstack-b0u81rptf-shubhu5.vercel.app/
 
-**Endpoint:** `/api/contacts/:id`
+**Backend:**  
+https://portfolio-task3-fullstack.onrender.com
 
-Deletes a contact record using its ID.
+**Source Code:**  
+https://github.com/shubhadakale6750/portfolio-task3-fullstack
 
-### Example
-
-```text
-/api/contacts/1
-```
-
-### Success Response – 200
-
-```json
-{
-  "success": true,
-  "message": "Contact deleted successfully!"
-}
-```
-
-### Error Responses
-
-- 400 – Invalid contact ID.
-- 404 – Contact not found.
-
----
-
-## Input Validation
-
-The API validates:
-
-- Required contact fields.
-- Valid email address format.
-- Positive integer contact IDs.
-- Existence of contact records before updating or deleting.
-
-## HTTP Status Codes
-
-| Status Code | Description |
-|-------------|-------------|
-| 200 | Request successful |
-| 201 | Contact created |
-| 400 | Invalid input |
-| 404 | Contact not found |
-| 500 | Internal server error |
-
-## Database
-
-SQLite is used for storing contact information through the `better-sqlite3` package.
-
-The database table is named `contacts`.
