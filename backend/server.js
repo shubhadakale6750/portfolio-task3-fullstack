@@ -634,6 +634,206 @@ app.post("/api/reset-password", async (req, res, next) => {
         next(error);
     }
 });
+// ================= TASK 5 PROJECT CRUD APIs =================
+
+// CREATE PROJECT
+app.post("/api/projects", async (req, res, next) => {
+    try {
+        const { title, description, technology, category, project_url } = req.body;
+
+        if (
+            typeof title !== "string" ||
+            typeof description !== "string" ||
+            typeof technology !== "string" ||
+            !title.trim() ||
+            !description.trim() ||
+            !technology.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Title, description and technology are required."
+            });
+        }
+
+        const result = await db.query(`
+            INSERT INTO projects
+            (title, description, technology, category, project_url)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING *
+        `, [
+            title.trim(),
+            description.trim(),
+            technology.trim(),
+            category?.trim() || null,
+            project_url?.trim() || null
+        ]);
+
+        res.status(201).json({
+            success: true,
+            message: "Project created successfully!",
+            data: result.rows[0]
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// READ PROJECTS WITH SEARCH, FILTER AND PAGINATION
+app.get("/api/projects", async (req, res, next) => {
+    try {
+        const search = String(req.query.search || "").trim();
+        const category = String(req.query.category || "").trim();
+
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 5));
+        const offset = (page - 1) * limit;
+
+        const conditions = [];
+        const values = [];
+
+        if (search) {
+            values.push(`%${search}%`);
+            conditions.push(
+                `(title ILIKE $${values.length} OR description ILIKE $${values.length} OR technology ILIKE $${values.length})`
+            );
+        }
+
+        if (category) {
+            values.push(category);
+            conditions.push(`category = $${values.length}`);
+        }
+
+        const whereClause = conditions.length
+            ? `WHERE ${conditions.join(" AND ")}`
+            : "";
+
+        const countResult = await db.query(
+            `SELECT COUNT(*) FROM projects ${whereClause}`,
+            values
+        );
+
+        const totalProjects = Number(countResult.rows[0].count);
+
+        const result = await db.query(`
+            SELECT * FROM projects
+            ${whereClause}
+            ORDER BY created_at DESC
+            LIMIT $${values.length + 1}
+            OFFSET $${values.length + 2}
+        `, [...values, limit, offset]);
+
+        res.json({
+            success: true,
+            data: result.rows,
+            pagination: {
+                currentPage: page,
+                limit,
+                totalProjects,
+                totalPages: Math.ceil(totalProjects / limit)
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// UPDATE PROJECT
+app.put("/api/projects/:id", async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+        const { title, description, technology, category, project_url } = req.body;
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid project ID."
+            });
+        }
+
+        if (
+            typeof title !== "string" ||
+            typeof description !== "string" ||
+            typeof technology !== "string" ||
+            !title.trim() ||
+            !description.trim() ||
+            !technology.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Title, description and technology are required."
+            });
+        }
+
+        const result = await db.query(`
+            UPDATE projects
+            SET title = $1,
+                description = $2,
+                technology = $3,
+                category = $4,
+                project_url = $5,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $6
+            RETURNING *
+        `, [
+            title.trim(),
+            description.trim(),
+            technology.trim(),
+            category?.trim() || null,
+            project_url?.trim() || null,
+            id
+        ]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Project updated successfully!",
+            data: result.rows[0]
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// DELETE PROJECT
+app.delete("/api/projects/:id", async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid project ID."
+            });
+        }
+
+        const result = await db.query(
+            "DELETE FROM projects WHERE id = $1 RETURNING id",
+            [id]
+        );
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Project not found."
+            });
+        }
+
+        res.json({
+            success: true,
+            message: "Project deleted successfully!"
+        });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// ================= END TASK 5 PROJECT CRUD APIs =================
 
 // Serve Portfolio Website
 app.use(express.static(publicPath));
@@ -647,6 +847,7 @@ app.use((error, req, res, next) => {
         message: error.message || "Internal server error."
     });
 });
+
 
 // Initialize Database and Start Server
 initializeDatabase()

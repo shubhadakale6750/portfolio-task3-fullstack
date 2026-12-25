@@ -5,3 +5,4 @@ backend/database/*.db
 backend/database/*.db-shm
 backend/database/*.db-wal
 npm-debug.log*
+backend/database/task4-backup.json

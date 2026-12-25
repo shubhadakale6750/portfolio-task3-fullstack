@@ -55,9 +55,10 @@
       <div class="card">Git & GitHub</div>
     </div>
   </section>
-
-  <section id="projects">
+    <section id="projects">
     <h2>My Projects</h2>
+
+    <!-- Existing Portfolio Projects -->
     <div class="cards">
       <div class="card">
         <h3>Personal Portfolio</h3>
@@ -68,6 +69,60 @@
         <h3>Python Project</h3>
         <p>A Python programming project demonstrating
         my coding and problem-solving skills.</p>
+      </div>
+    </div>
+
+    <!-- Task 5 Project Management -->
+    <div class="project-manager">
+      <h2>Manage Projects</h2>
+
+      <form id="projectForm">
+        <input type="hidden" id="projectId">
+
+        <input type="text" id="projectTitle"
+          placeholder="Project Title" required>
+
+        <textarea id="projectDescription"
+          placeholder="Project Description" required></textarea>
+
+        <input type="text" id="projectTechnology"
+          placeholder="Technologies Used" required>
+
+        <input type="text" id="projectCategory"
+          placeholder="Category">
+
+        <input type="url" id="projectUrl"
+          placeholder="Project URL">
+
+        <button class="btn" type="submit" id="projectSubmit">
+          Add Project
+        </button>
+
+        <button class="btn" type="button" id="cancelEdit">
+          Cancel Edit
+        </button>
+
+        <p id="projectMessage"></p>
+      </form>
+
+      <h3>Search Projects</h3>
+      <input type="text" id="projectSearch"
+        placeholder="Search projects...">
+
+      <select id="projectFilter">
+        <option value="">All Categories</option>
+        <option value="Web Development">Web Development</option>
+        <option value="Python">Python</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <p id="projectLoading"></p>
+      <div id="projectList" class="cards"></div>
+
+      <div class="pagination">
+        <button class="btn" id="previousPage" type="button">Previous</button>
+        <span id="pageInfo">Page 1</span>
+        <button class="btn" id="nextPage" type="button">Next</button>
       </div>
     </div>
   </section>

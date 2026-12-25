@@ -186,3 +186,233 @@ document.getElementById("logoutButton")?.addEventListener("click", async functio
     result.textContent = error.message;
   }
 });
+
+// ================= TASK 5 PROJECT CRUD =================
+
+let projectCurrentPage = 1;
+const projectLimit = 5;
+
+const projectForm = document.getElementById("projectForm");
+const projectList = document.getElementById("projectList");
+const projectMessage = document.getElementById("projectMessage");
+const projectLoading = document.getElementById("projectLoading");
+const projectSearch = document.getElementById("projectSearch");
+const projectFilter = document.getElementById("projectFilter");
+
+async function loadProjects() {
+  if (!projectList) return;
+
+  projectLoading.textContent = "Loading projects...";
+  projectList.innerHTML = "";
+
+  try {
+    const params = new URLSearchParams({
+      page: projectCurrentPage,
+      limit: projectLimit,
+      search: projectSearch?.value.trim() || "",
+      category: projectFilter?.value || ""
+    });
+
+    const response = await fetch(
+      `${API_BASE}/api/projects?${params}`
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to load projects.");
+    }
+
+    projectLoading.textContent = "";
+
+    if (result.data.length === 0) {
+      projectList.textContent = "No projects found.";
+    }
+
+    result.data.forEach(project => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const title = document.createElement("h3");
+      title.textContent = project.title;
+
+      const description = document.createElement("p");
+      description.textContent = project.description;
+
+      const technology = document.createElement("p");
+      technology.textContent = "Technology: " + project.technology;
+
+      const category = document.createElement("p");
+      category.textContent = "Category: " + (project.category || "Other");
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "btn";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => editProject(project));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "btn";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteProject(project.id));
+
+      card.append(title, description, technology, category);
+
+      if (project.project_url) {
+        const link = document.createElement("a");
+        link.href = project.project_url;
+        link.textContent = "View Project";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        card.appendChild(link);
+      }
+
+      card.append(editButton, deleteButton);
+      projectList.appendChild(card);
+    });
+
+    const pagination = result.pagination;
+
+    document.getElementById("pageInfo").textContent =
+      `Page ${pagination.currentPage} of ${pagination.totalPages}`;
+
+    document.getElementById("previousPage").disabled =
+      pagination.currentPage <= 1;
+
+    document.getElementById("nextPage").disabled =
+      pagination.currentPage >= pagination.totalPages;
+
+  } catch (error) {
+    projectLoading.textContent = error.message || "Something went wrong.";
+  }
+}
+
+// CREATE / UPDATE PROJECT
+projectForm?.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const id = document.getElementById("projectId").value;
+
+  const project = {
+    title: document.getElementById("projectTitle").value.trim(),
+    description: document.getElementById("projectDescription").value.trim(),
+    technology: document.getElementById("projectTechnology").value.trim(),
+    category: document.getElementById("projectCategory").value.trim(),
+    project_url: document.getElementById("projectUrl").value.trim()
+  };
+
+  projectMessage.textContent = "Saving project...";
+
+  try {
+    const response = await fetch(
+      id ? `${API_BASE}/api/projects/${id}` : `${API_BASE}/api/projects`,
+      {
+        method: id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(project)
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to save project.");
+    }
+
+    projectMessage.textContent = result.message;
+    projectForm.reset();
+    document.getElementById("projectId").value = "";
+    document.getElementById("projectSubmit").textContent = "Add Project";
+
+    projectCurrentPage = 1;
+    await loadProjects();
+
+  } catch (error) {
+    projectMessage.textContent = error.message;
+  }
+});
+
+// EDIT PROJECT
+function editProject(project) {
+  document.getElementById("projectId").value = project.id;
+  document.getElementById("projectTitle").value = project.title;
+  document.getElementById("projectDescription").value = project.description;
+  document.getElementById("projectTechnology").value = project.technology;
+  document.getElementById("projectCategory").value = project.category || "";
+  document.getElementById("projectUrl").value = project.project_url || "";
+
+  document.getElementById("projectSubmit").textContent = "Update Project";
+  projectMessage.textContent = "Editing project...";
+  projectForm.scrollIntoView({ behavior: "smooth" });
+}
+
+// CANCEL EDIT
+document.getElementById("cancelEdit")?.addEventListener("click", function() {
+  projectForm?.reset();
+  document.getElementById("projectId").value = "";
+  document.getElementById("projectSubmit").textContent = "Add Project";
+  projectMessage.textContent = "";
+});
+
+// DELETE PROJECT
+async function deleteProject(id) {
+  if (!confirm("Are you sure you want to delete this project?")) return;
+
+  projectMessage.textContent = "Deleting project...";
+
+  try {
+    const response = await fetch(`${API_BASE}/api/projects/${id}`, {
+      method: "DELETE"
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || "Unable to delete project.");
+    }
+
+    projectMessage.textContent = result.message;
+    await loadProjects();
+
+  } catch (error) {
+    projectMessage.textContent = error.message;
+  }
+}
+
+// SEARCH
+let projectSearchTimer;
+
+projectSearch?.addEventListener("input", function() {
+  clearTimeout(projectSearchTimer);
+
+  projectSearchTimer = setTimeout(() => {
+    projectCurrentPage = 1;
+    loadProjects();
+  }, 400);
+});
+
+// CATEGORY FILTER
+projectFilter?.addEventListener("change", function() {
+  projectCurrentPage = 1;
+  loadProjects();
+});
+
+// PAGINATION
+document.getElementById("previousPage")?.addEventListener("click", function() {
+  if (projectCurrentPage > 1) {
+    projectCurrentPage--;
+    loadProjects();
+  }
+});
+
+document.getElementById("nextPage")?.addEventListener("click", function() {
+  projectCurrentPage++;
+  loadProjects();
+});
+
+// INITIAL LOAD
+loadProjects();
+
+// ================= END TASK 5 =================
+
