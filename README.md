@@ -225,12 +225,28 @@ A full-stack project management application with complete CRUD functionality.
 The frontend is built using HTML, CSS and JavaScript and communicates with the Node.js/Express backend through REST APIs. The backend handles project CRUD operations and stores project data in PostgreSQL. The frontend is deployed on Vercel and the backend is deployed on Render.
 
 ### Setup Instructions
-1. Clone the repository.
-2. Switch to the `task5-crud` branch.
-3. Run `npm install`.
-4. Configure the PostgreSQL `DATABASE_URL` and other required environment variables in `backend/.env`.
-5. Run `npm start` to start the backend.
-6. Open the frontend using the local development setup.
+
+1. Clone the repository:
+   `git clone -b task5-crud https://github.com/shubhadakale6750/portfolio-task3-fullstack.git`
+
+2. Open the project folder:
+   `cd portfolio-task3-fullstack`
+
+3. Install dependencies:
+   `npm install`
+
+4. Create `backend/.env` and configure:
+   - `PORT=3000`
+   - `DATABASE_URL=your_postgresql_connection_string`
+   - `SESSION_SECRET=your_strong_session_secret`
+   - `NODE_ENV=development`
+
+5. Start the application:
+   `npm start`
+
+6. Open `http://localhost:3000` in your browser.
+
+The Express server serves the frontend from the public folder and handles REST API requests. PostgreSQL stores project data persistently.
 
 Do not upload `.env` files or secret credentials to GitHub.
 
