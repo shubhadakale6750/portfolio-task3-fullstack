@@ -186,3 +186,51 @@ The following features have been tested:
 
 Portfolio Full-Stack Project
 
+## Task 5 – Project Management System
+
+A full-stack project management application with complete CRUD functionality.
+
+### Features
+- Create new projects.
+- View all projects.
+- Update existing projects.
+- Delete projects.
+- Search projects by keyword.
+- Filter projects by category.
+- Pagination with 5 projects per page.
+- Loading and error handling.
+- PostgreSQL database integration.
+
+### Live URLs
+- Frontend: https://portfolio-task5-frontend.vercel.app/
+- Backend API: https://portfolio-task5-backend.onrender.com
+
+### Technologies Used
+- HTML5, CSS3, JavaScript
+- Node.js and Express.js
+- PostgreSQL
+- REST API
+- Vercel and Render
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/projects` | Create project |
+| GET | `/api/projects` | Get projects with search, filter and pagination |
+| PUT | `/api/projects/:id` | Update project |
+| DELETE | `/api/projects/:id` | Delete project |
+
+### Architecture Overview
+The frontend is built using HTML, CSS and JavaScript and communicates with the Node.js/Express backend through REST APIs. The backend handles project CRUD operations and stores project data in PostgreSQL. The frontend is deployed on Vercel and the backend is deployed on Render.
+
+### Setup Instructions
+1. Clone the repository.
+2. Switch to the `task5-crud` branch.
+3. Run `npm install`.
+4. Configure the PostgreSQL `DATABASE_URL` and other required environment variables in `backend/.env`.
+5. Run `npm start` to start the backend.
+6. Open the frontend using the local development setup.
+
+Do not upload `.env` files or secret credentials to GitHub.
+
